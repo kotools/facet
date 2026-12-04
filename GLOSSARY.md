@@ -9,8 +9,9 @@ can rely on these terms instead of redefining them.
 
 ## 🧩 Terms
 
-- **Faceted class**: A class that declares its own projections.
-- **Faceted property**: A primary-constructor property of a faceted class.
+- **Faceted class**: A class that declares its own facets.
+- **Faceted constructor**: The primary constructor of a faceted class.
+- **Faceted property**: A property in a faceted constructor.
 - **Faceted property type**: The type declared for a faceted property.
 - **Facet**: A named perspective on a faceted class.
 - **Projection**: A class generated from a facet.
