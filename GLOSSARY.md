@@ -1,15 +1,14 @@
 # 📖 Glossary
 
 Kotools Facet introduces its own vocabulary for describing the relationship
-between a class and its projections. A faceted class declares facets. Each facet
-yields one projection.
+between a class and its projections.
 
 This page is the canonical reference for that vocabulary. Other documentation
 can rely on these terms instead of redefining them.
 
 ## 🧩 Terms
 
-- **Faceted class**: A class that declares its own facets.
+- **Faceted class**: A class that is the single source of truth for a concept.
 - **Faceted constructor**: The primary constructor of a faceted class.
 - **Faceted property**: A property in a faceted constructor.
 - **Faceted property type**: The type declared for a faceted property.
