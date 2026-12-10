@@ -17,40 +17,53 @@ communicate with external systems (like HTTP or a database).
 data class User(
     val id: Int,
     val email: String,
-    val name: String,
-    val age: Int
+    val firstName: String,
+    val lastName: String,
+    val passwordHash: String
 ) {
-    fun toDto(): UserDto = UserDto(id, email, name, age)
+    fun toDto(): UserDto = UserDto(
+        id = id,
+        email = email.lowercase(),
+        displayName = "$firstName $lastName"
+    )
 }
 
 data class UserDto(
     val id: Int,
     val email: String,
-    val name: String,
-    val age: Int
+    val displayName: String
 )
 ```
 
-This pattern leads to:
+The two classes differ, but most of this code only repeats `User`. This pattern
+leads to:
 
-- **Boilerplate code**: Redundant data classes and mappers.
+- **Boilerplate code**: Data classes and mappers written by hand, even for
+  properties that are plain copies.
 - **Maintenance burden**: A single property change must be repeated in every
   class and every mapper.
 
 ## 💡 Solution
 
 With Kotools Facet, the _faceted class_ is the only model and holds its
-perspectives (_facets_).
+perspectives (_facets_). A facet only describes what differs.
 
 ```kotlin
 @Faceted
 data class User(
     val id: Int,
     val email: String,
-    val name: String,
-    val age: Int
+    val firstName: String,
+    val lastName: String,
+    val passwordHash: String
 ) {
-    object Dto : Facet
+    object Dto : Facet<User>() {
+        val email = map { it: String -> it.lowercase() }
+        val firstName = hide()
+        val lastName = hide()
+        val passwordHash = hide()
+        val displayName = compute { "${it.firstName} ${it.lastName}" }
+    }
 }
 ```
 
@@ -58,30 +71,44 @@ At compile-time, each _facet_ yields a _projection_. For the `Dto` _facet_
 above, the SDK generates this class and this function:
 
 ```kotlin
-fun User.toDto(): UserDto = UserDto(
-    id = this.id,
-    email = this.email,
-    name = this.name,
-    age = this.age
-)
-
 data class UserDto(
     val id: Int,
     val email: String,
-    val name: String,
-    val age: Int
+    val displayName: String
+)
+
+fun User.toDto(): UserDto = UserDto(
+    id = this.id,
+    email = User.Dto.email.projectedValue(this.email),
+    displayName = User.Dto.displayName.projectedValue(this)
 )
 ```
 
 You then use it like any other Kotlin code:
 
 ```kotlin
-val user = User(id = 1, email = "user@example.org", name = "User", age = 30)
-println(user) // User(id=1, email=user@example.org, name=User, age=30)
+val user = User(
+    id = 1,
+    email = "Jane.Doe@example.org",
+    firstName = "Jane",
+    lastName = "Doe",
+    passwordHash = "5f4dcc3b"
+)
 
 val dto = user.toDto()
-println(dto) // UserDto(id=1, email=user@example.org, name=User, age=30)
+println(dto) // UserDto(id=1, email=jane.doe@example.org, displayName=Jane Doe)
 ```
+
+A projection copies every property by default. _Property operations_ change
+that:
+
+- `map` transforms the value of a property. It receives that value.
+- `hide` excludes a property from the projection.
+- `compute` adds a property that the faceted class doesn't have. It receives the
+  faceted class instance.
+
+Invalid operations fail the build. For example, if `email` is no longer a
+`String`, its `map` operation must be updated.
 
 > [!NOTE]
 > Generated names and functions are a design proposal. Tell us what you would
@@ -93,23 +120,14 @@ This solution provides several benefits:
 
 - **Single source of truth**: `User` is declared once. No parallel data classes
   and mappers to maintain.
-- **Easy maintenance**: Changing one property in `User` propagates across
-  facets.
+- **Easy maintenance**: Plain copies follow `User` automatically.
+- **No silent mistakes**: An operation that no longer matches `User` fails the
+  build.
 
 > [!NOTE]
 > Kotools Facet is not just another mapper generator. Classic mapper generators
 > answer _"How do I convert A to B?"_. Kotools Facet answers _"Why do I need B
 > at all?"_.
-
-## ✨ Features
-
-- Mark faceted classes with `@Faceted` annotation. Supports public top-level
-  data classes, with a public primary constructor containing read-only
-  properties. These constructor properties can use Kotlin built-in types,
-  imported types, nullable types, and generic types.
-- Declare facets using `Facet` interface. Supports public nested objects.
-- Generate projections at compile-time using KSP.
-- Supports Kotlin/JVM platform.
 
 ## 💬 Give Feedback
 
@@ -119,15 +137,8 @@ developers need. Join the [discussion][feedback-discussion].
 To follow the project and be notified of the first release, watch this
 repository (**Watch** > **Custom** > **Discussions**).
 
-## 📄 License
-
-Free for non-commercial use is planned. Final terms will be published with the
-first release. To enquire about commercial licensing, contact us at
-[contact@kotools.org].
-
 <!----------------------------------- LINKS ----------------------------------->
 
 [badge-status]: https://img.shields.io/badge/Status-Early%20Development-orange.svg
-[contact@kotools.org]: mailto:contact@kotools.org
 [feedback-discussion]: https://github.com/kotools/facet/discussions/6
 [glossary]: GLOSSARY.md
