@@ -11,7 +11,6 @@ can rely on these terms instead of redefining them.
 - **Faceted class**: A class that is the single source of truth for a concept.
 - **Faceted constructor**: The primary constructor of a faceted class.
 - **Faceted property**: A property in a faceted constructor.
-- **Faceted property type**: The type declared for a faceted property.
 - **Facet**: A named perspective on a faceted class.
 - **Outgoing facet**: A facet that projects only from the faceted class to a
   projection.
